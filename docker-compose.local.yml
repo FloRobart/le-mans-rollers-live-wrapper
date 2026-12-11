@@ -1,0 +1,22 @@
+# Overlay for a trial of the production stack on a workstation: replaces Traefik with
+# a port on 127.0.0.1, and the public addresses with local ones. Never used in production.
+
+services:
+  # A profile that is never enabled keeps these services out of the trial
+  traefik:
+    profiles:
+      - disabled
+  traefik-certificates-init:
+    profiles:
+      - disabled
+
+  # Published through its egress network, the only one of the API with a gateway
+  le-mans-roller-live-api:
+    ports:
+      - 127.0.0.1:26002:80
+    environment:
+      BASE_URL: http://localhost:26002
+      # Inside the container, "localhost" would be the container itself
+      AUTH_APP_URL: http://host.docker.internal:26001
+    extra_hosts:
+      - host.docker.internal:host-gateway
