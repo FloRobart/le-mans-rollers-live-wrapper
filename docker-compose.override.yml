@@ -5,30 +5,30 @@ services:
   traefik:
     # One network per exposed service: Traefik reaches each of them, but they cannot reach each other
     networks:
-      - le-mans-roller-live-api-net
+      - le-mans-rollers-live-api-net
 
-  le-mans-roller-live-api:
+  le-mans-rollers-live-api:
     environment:
-      # Its own role, created by le-mans-roller-live-api-role of le-mans-roller-live-database: it can only
+      # Its own role, created by le-mans-rollers-live-api-role of le-mans-rollers-live-database: it can only
       # read and write the rows of the tables. Forced here, so that an older env/api/.env cannot keep the owner.
-      DB_USER: le_mans_roller_live_api
+      DB_USER: le_mans_rollers_live_api
 
     depends_on:
       # A failed migration keeps the API from starting on an outdated schema
-      le-mans-roller-live-migrate:
+      le-mans-rollers-live-migrate:
         condition: service_completed_successfully
 
       # The role of the API must exist, with the password of its secret, before the API connects
-      le-mans-roller-live-api-role:
+      le-mans-rollers-live-api-role:
         condition: service_completed_successfully
 
       # The API opens its connection to the database once, when it starts: it does not reconnect by
       # itself. "restart" makes Compose restart it whenever a deployment restarts the database.
-      le-mans-roller-live-database:
+      le-mans-rollers-live-database:
         condition: service_healthy
         restart: true
 
 secrets:
-  # The password of the role of the API: le-mans-roller-live-api-role applies the same file in PostgreSQL
+  # The password of the role of the API: le-mans-rollers-live-api-role applies the same file in PostgreSQL
   api_db_password:
     file: ./env/database/secrets/api_db_password

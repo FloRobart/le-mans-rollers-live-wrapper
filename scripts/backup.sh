@@ -9,10 +9,10 @@ readonly BACKUP_RETENTION_COUNT="${BACKUP_RETENTION_COUNT:-30}"
 
 # With an explicit project name, Compose does not read the files of the repositories on
 # GitHub, so a backup still works when GitHub is down
-readonly COMPOSE_PROJECT="${COMPOSE_PROJECT_NAME:-le-mans-roller-live}"
+readonly COMPOSE_PROJECT="${COMPOSE_PROJECT_NAME:-le-mans-rollers-live}"
 
 # Without the privileges: they name the role of the API, which a new empty database does not have
-# yet, so the restoration would fail. le-mans-roller-live-api-role grants them again at the next deployment.
+# yet, so the restoration would fail. le-mans-rollers-live-api-role grants them again at the next deployment.
 # shellcheck disable=SC2016 # Expanded by the shell of the database container
 readonly PG_DUMP_COMMAND='pg_dump --no-privileges -U "${POSTGRES_USER}" -d "${POSTGRES_DB}"'
 
@@ -30,11 +30,11 @@ print_usage() {
 Utilisation : $(basename "$0") [-h] [-p port] [-o dossier] [source]
 
 À quoi sert ce script :
-  Sauvegarde la base de Le Mans Roller Live, la compresse et la chiffre avec la clé publique de
+  Sauvegarde la base de Le Mans Rollers Live, la compresse et la chiffre avec la clé publique de
   env/backup-recipients.txt. Les ${BACKUP_RETENTION_COUNT} dernières sauvegardes du dossier sont gardées
   (BACKUP_RETENTION_COUNT pour changer ce nombre).
 
-Source : le dossier le-mans-roller-live-wrapper où tourne la base.
+Source : le dossier le-mans-rollers-live-wrapper où tourne la base.
   - Un chemin sur cette machine. Par défaut : ${project_directory}
   - Ou [utilisateur@]serveur:chemin, pour passer par SSH. Le chemin est absolu, ou relatif
     au dossier personnel. La sauvegarde est chiffrée sur le serveur : seule la version
@@ -47,7 +47,7 @@ Options :
 
 Exemples :
   $(basename "$0")
-  $(basename "$0") -p 2222 -o ~/sauvegardes floris@api.le-mans-roller-live.florobart.fr:/srv/le-mans-roller-live-wrapper
+  $(basename "$0") -p 2222 -o ~/sauvegardes floris@api.le-mans-rollers-live.florobart.fr:/srv/le-mans-rollers-live-wrapper
 EOF
 }
 
@@ -55,14 +55,14 @@ EOF
 parse_backup_arguments "${project_directory}" "$@"
 require_backup_source
 
-backup_file="${output_directory}/le-mans-roller-live_$(date +%Y-%m-%d_%H-%M-%S).sql.gz.age"
+backup_file="${output_directory}/le-mans-rollers-live_$(date +%Y-%m-%d_%H-%M-%S).sql.gz.age"
 readonly backup_file
 
 write_backup_from_source "${backup_file}" \
-    "docker compose --project-name ${COMPOSE_PROJECT@Q} exec -T le-mans-roller-live-database sh -c ${PG_DUMP_COMMAND@Q} \
+    "docker compose --project-name ${COMPOSE_PROJECT@Q} exec -T le-mans-rollers-live-database sh -c ${PG_DUMP_COMMAND@Q} \
         | gzip \
         | ${ENCRYPT_COMMAND}"
 
-remove_oldest_backups "${output_directory}" 'le-mans-roller-live_*.sql.gz.age' "${BACKUP_RETENTION_COUNT}"
+remove_oldest_backups "${output_directory}" 'le-mans-rollers-live_*.sql.gz.age' "${BACKUP_RETENTION_COUNT}"
 
 echo "Backup written: ${backup_file}"

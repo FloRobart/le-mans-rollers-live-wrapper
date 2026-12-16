@@ -1,5 +1,5 @@
 # ============================================
-# Le Mans Roller Live ecosystem.
+# Le Mans Rollers Live ecosystem.
 #
 # No service is defined here: each repository owns the production docker-compose.yml
 # next to its code, and this file assembles them.
@@ -17,16 +17,16 @@
 # The application is not part of it: it is distributed as a mobile application.
 # ============================================
 
-name: le-mans-roller-live
+name: le-mans-rollers-live
 
 include:
   # No project_directory here: its ./dynamic folder ships with the repository, so relative
   # paths must stay relative to it. Only its .env is read from env/.
-  - path: https://github.com/FloRobart/le-mans-roller-live-proxy.git#main:docker-compose.yml
+  - path: https://github.com/FloRobart/le-mans-rollers-live-proxy.git#main:docker-compose.yml
     env_file: ./env/proxy/.env
 
-  - path: https://github.com/FloRobart/le-mans-roller-live-database.git#main:docker-compose.yml
+  - path: https://github.com/FloRobart/le-mans-rollers-live-database.git#main:docker-compose.yml
     project_directory: ./env/database
 
-  - path: https://github.com/FloRobart/le-mans-roller-live-api.git#main:docker-compose.yml
+  - path: https://github.com/FloRobart/le-mans-rollers-live-api.git#main:docker-compose.yml
     project_directory: ./env/api

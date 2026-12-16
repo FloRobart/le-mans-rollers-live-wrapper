@@ -33,7 +33,7 @@ Utilisation : $(basename "$0") [-h] [-p port] [-o dossier] [source]
   Les ${BACKUP_RETENTION_COUNT} dernières sauvegardes du dossier sont gardées
   (BACKUP_RETENTION_COUNT pour changer ce nombre).
 
-Source : le dossier le-mans-roller-live-wrapper qui contient env/.
+Source : le dossier le-mans-rollers-live-wrapper qui contient env/.
   - Un chemin sur cette machine. Par défaut : ${project_directory}
   - Ou [utilisateur@]serveur:chemin, pour passer par SSH. Le chemin est absolu, ou relatif
     au dossier personnel. L'archive est chiffrée sur le serveur : seule la version
@@ -46,7 +46,7 @@ Options :
 
 Exemples :
   $(basename "$0")
-  $(basename "$0") -p 2222 -o ~/sauvegardes floris@api.le-mans-roller-live.florobart.fr:/srv/le-mans-roller-live-wrapper
+  $(basename "$0") -p 2222 -o ~/sauvegardes floris@api.le-mans-rollers-live.florobart.fr:/srv/le-mans-rollers-live-wrapper
 EOF
 }
 
@@ -54,12 +54,12 @@ EOF
 parse_backup_arguments "${project_directory}" "$@"
 require_backup_source
 
-# Not "le-mans-roller-live_": that prefix belongs to the backups of the database, which backup.sh removes
-backup_file="${output_directory}/le-mans-roller-live-env_$(date +%Y-%m-%d_%H-%M-%S).tar.gz.age"
+# Not "le-mans-rollers-live_": that prefix belongs to the backups of the database, which backup.sh removes
+backup_file="${output_directory}/le-mans-rollers-live-env_$(date +%Y-%m-%d_%H-%M-%S).tar.gz.age"
 readonly backup_file
 
 write_backup_from_source "${backup_file}" "${ARCHIVE_COMMAND} | ${ENCRYPT_COMMAND}"
 
-remove_oldest_backups "${output_directory}" 'le-mans-roller-live-env_*.tar.gz.age' "${BACKUP_RETENTION_COUNT}"
+remove_oldest_backups "${output_directory}" 'le-mans-rollers-live-env_*.tar.gz.age' "${BACKUP_RETENTION_COUNT}"
 
 echo "Backup written: ${backup_file}"

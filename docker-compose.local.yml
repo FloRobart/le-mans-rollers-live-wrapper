@@ -11,7 +11,7 @@ services:
       - disabled
 
   # Published through its egress network, the only one of the API with a gateway
-  le-mans-roller-live-api:
+  le-mans-rollers-live-api:
     ports:
       - 127.0.0.1:26002:80
     environment:

@@ -14,7 +14,7 @@ readonly GITHUB_FILES_URL="https://raw.githubusercontent.com/FloRobart"
 # Same branch as the includes of docker-compose.yml
 readonly RELEASE_BRANCH="main"
 
-readonly API_PUBLIC_URL="https://api.le-mans-roller-live.florobart.fr"
+readonly API_PUBLIC_URL="https://api.le-mans-rollers-live.florobart.fr"
 readonly AUTH_PUBLIC_URL="https://api.floraccess.florobart.fr"
 
 project_directory="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -48,7 +48,7 @@ configure_database() {
 }
 
 
-# Generated once, then kept: le-mans-roller-live-api-role applies it in PostgreSQL on every deployment.
+# Generated once, then kept: le-mans-rollers-live-api-role applies it in PostgreSQL on every deployment.
 # Nothing to fill in by hand, so its creation does not stop the deployment.
 ensure_api_database_password() {
     if [[ -f "${API_DATABASE_PASSWORD_FILE}" ]]; then
@@ -133,9 +133,9 @@ sync_env_file() {
 
 cd "${project_directory}"
 
-sync_env_file proxy le-mans-roller-live-proxy
-sync_env_file database le-mans-roller-live-database
-sync_env_file api le-mans-roller-live-api
+sync_env_file proxy le-mans-rollers-live-proxy
+sync_env_file database le-mans-rollers-live-database
+sync_env_file api le-mans-rollers-live-api
 
 ensure_api_database_password
 write_migrations_env

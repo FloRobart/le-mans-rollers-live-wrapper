@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts Le Mans Roller Live, or updates it to the latest release of each repository.
+# Starts Le Mans Rollers Live, or updates it to the latest release of each repository.
 # Safe to run again: it only recreates what changed and only applies pending migrations.
 
 set -euo pipefail
@@ -13,7 +13,7 @@ print_usage() {
 Utilisation : $(basename "$0") [-h]
 
 À quoi sert ce script :
-  Démarre Le Mans Roller Live, ou le met à jour vers la dernière release de chaque dépôt.
+  Démarre Le Mans Rollers Live, ou le met à jour vers la dernière release de chaque dépôt.
   Tout est mis à jour d'un coup : Traefik, base, migrations et API.
 
   Dans l'ordre, il :
@@ -31,7 +31,7 @@ Ne pas l'utiliser :
   - Si la publication de l'image a échoué après un merge : main est alors en avance sur
     la dernière release.
   - Pour redémarrer un service ou regarder son état : il mettrait aussi tout à jour.
-    Utiliser plutôt : docker compose -p le-mans-roller-live restart <service>
+    Utiliser plutôt : docker compose -p le-mans-rollers-live restart <service>
   - Si un seul dépôt doit être mis à jour : il prend la dernière release de tous.
   - Avant de restaurer une sauvegarde : il créerait des tables qui entreraient en
     conflit avec elle. Voir "Restaurer" dans le README.
@@ -47,7 +47,7 @@ EOF
 
 
 is_database_running() {
-    [[ -n "$(docker compose ps --status running --quiet le-mans-roller-live-database)" ]]
+    [[ -n "$(docker compose ps --status running --quiet le-mans-rollers-live-database)" ]]
 }
 
 

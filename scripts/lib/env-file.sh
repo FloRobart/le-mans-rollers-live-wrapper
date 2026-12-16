@@ -6,8 +6,8 @@ readonly DATABASE_ENV_FILE="env/database/.env"
 readonly DATABASE_PASSWORD_FILE="env/database/secrets/db_password"
 readonly MIGRATIONS_ENV_FILE="env/database/secrets/migrations.env"
 
-# Created by le-mans-roller-live-api-role of le-mans-roller-live-database, which applies this password on every deployment
-readonly API_DATABASE_ROLE="le_mans_roller_live_api"
+# Created by le-mans-rollers-live-api-role of le-mans-rollers-live-database, which applies this password on every deployment
+readonly API_DATABASE_ROLE="le_mans_rollers_live_api"
 readonly API_DATABASE_PASSWORD_FILE="env/database/secrets/api_db_password"
 
 readonly BACKUP_RECIPIENTS_FILE="env/backup-recipients.txt"
@@ -67,5 +67,5 @@ write_migrations_env() {
     database_password="$(cat "${DATABASE_PASSWORD_FILE}")"
 
     write_secret_file "${MIGRATIONS_ENV_FILE}" \
-        "DATABASE_URL=postgres://${database_user}:${database_password}@le-mans-roller-live-database:5432/${database_name}?sslmode=disable"
+        "DATABASE_URL=postgres://${database_user}:${database_password}@le-mans-rollers-live-database:5432/${database_name}?sslmode=disable"
 }

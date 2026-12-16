@@ -1,14 +1,14 @@
-# Le Mans Roller Live — Wrapper
+# Le Mans Rollers Live — Wrapper
 
-Ce dépôt lance **tout l'écosystème Le Mans Roller Live d'un coup** : reverse proxy Traefik, base de données, migrations et API.
+Ce dépôt lance **tout l'écosystème Le Mans Rollers Live d'un coup** : reverse proxy Traefik, base de données, migrations et API.
 
 Il ne définit aucun service et ne contient aucune version. Chaque dépôt garde son `docker-compose.yml` de production à côté de son code, et le wrapper assemble toujours leur dernière release. Il n'y a donc rien à modifier ici quand un dépôt change.
 
-L'application (`le-mans-roller-live-app`) n'en fait pas partie : elle n'est pas servie par ce serveur, elle appelle seulement l'API sur `https://api.le-mans-roller-live.florobart.fr`.
+L'application (`le-mans-rollers-live-app`) n'en fait pas partie : elle n'est pas servie par ce serveur, elle appelle seulement l'API sur `https://api.le-mans-rollers-live.florobart.fr`.
 
 # Table des matières
 
-- [Le Mans Roller Live — Wrapper](#le-mans-roller-live--wrapper)
+- [Le Mans Rollers Live — Wrapper](#le-mans-rollers-live--wrapper)
 - [Table des matières](#table-des-matières)
 - [Comment ça fonctionne](#comment-ça-fonctionne)
 - [Réseaux](#réseaux)
@@ -50,10 +50,10 @@ Le wrapper assemble trois sources :
 | Les secrets et réglages de cette machine | Le dossier `env/`, jamais versionné | Toi, sur le serveur |
 
 - **Tout passe par `include`, une fonction native de Docker Compose.** `docker-compose.yml` pointe vers le fichier de chaque dépôt sur GitHub. Compose le télécharge et le met en cache lui-même.
-- **`main` tient lieu de « dernière release »** : chaque merge sur `main` doit être suivi de la publication de l'image `latest`. La CI de `le-mans-roller-live-database` le fait ; l'image de l'API se publie à la main (voir le README de `le-mans-roller-live-api`). Git n'a pas de référence vers « la dernière release », et Compose ne sait inclure que depuis une référence git.
+- **`main` tient lieu de « dernière release »** : chaque merge sur `main` doit être suivi de la publication de l'image `latest`. La CI de `le-mans-rollers-live-database` le fait ; l'image de l'API se publie à la main (voir le README de `le-mans-rollers-live-api`). Git n'a pas de référence vers « la dernière release », et Compose ne sait inclure que depuis une référence git.
 - **Chaque dépôt lit son propre dossier dans `env/`**, comme s'il tournait seul. Les noms de variables ne peuvent donc pas entrer en conflit.
 - **`docker-compose.override.yml` relie les dépôts** : il branche Traefik sur le réseau de l'API, donne à l'API son propre rôle dans la base, garantit que les migrations et ce rôle sont prêts avant le démarrage de l'API, et redémarre l'API après chaque redémarrage de la base, car elle ne rétablit pas seule sa connexion.
-- **L'API n'utilise pas le propriétaire de la base.** Elle se connecte avec le rôle `le_mans_roller_live_api`, qui peut seulement lire et écrire les lignes des tables : une injection SQL ne pourrait ni modifier le schéma ni exécuter de code sur le serveur. Le service `le-mans-roller-live-api-role` de `le-mans-roller-live-database` crée ce rôle et lui donne ses droits à chaque déploiement.
+- **L'API n'utilise pas le propriétaire de la base.** Elle se connecte avec le rôle `le_mans_rollers_live_api`, qui peut seulement lire et écrire les lignes des tables : une injection SQL ne pourrait ni modifier le schéma ni exécuter de code sur le serveur. Le service `le-mans-rollers-live-api-role` de `le-mans-rollers-live-database` crée ce rôle et lui donne ses droits à chaque déploiement.
 
 Au lancement de `deploy.sh`, dans l'ordre :
 
@@ -69,20 +69,20 @@ Compose crée tous les réseaux au démarrage : il n'y a rien à préparer. Un s
 | Réseau | Accès à Internet | Qui le rejoint | À quoi il sert |
 |---|---|---|---|
 | `traefik-net` | Oui, IPv6 compris | Traefik | Ports 80 et 443, certificats Let's Encrypt |
-| `le-mans-roller-live-api-net` | Non | Traefik, API | Requêtes vers l'API |
-| `le-mans-roller-live-database-net` | Non | API, base, migrations, rôle de l'API | Accès à la base |
-| `le-mans-roller-live-api-egress-net` | Oui | API | Appels à RaceResult (chronométrage) et à Floraccess |
+| `le-mans-rollers-live-api-net` | Non | Traefik, API | Requêtes vers l'API |
+| `le-mans-rollers-live-database-net` | Non | API, base, migrations, rôle de l'API | Accès à la base |
+| `le-mans-rollers-live-api-egress-net` | Oui | API | Appels à RaceResult (chronométrage) et à Floraccess |
 
 Ce que cela garantit :
 
 - **Seuls l'API, les migrations et le service qui crée le rôle de l'API atteignent la base.** Traefik ne la voit pas.
 - **La base n'a aucun accès à Internet.** Une image compromise ne peut rien envoyer dehors.
-- **Aucun conteneur n'a accès à l'API Docker.** Traefik lit ses routes dans `dynamic/routes.yml` de `le-mans-roller-live-proxy`.
+- **Aucun conteneur n'a accès à l'API Docker.** Traefik lit ses routes dans `dynamic/routes.yml` de `le-mans-rollers-live-proxy`.
 
 # Structure
 
 ```
-le-mans-roller-live-wrapper/
+le-mans-rollers-live-wrapper/
 ├── docker-compose.yml            ← liste des dépôts à assembler
 ├── docker-compose.override.yml   ← ce qui relie les dépôts (chargé automatiquement)
 ├── docker-compose.local.yml      ← essai local : l'API sur 127.0.0.1
@@ -115,9 +115,9 @@ Les fichiers de `secrets/` sont lisibles par tous sur la machine, parce que chaq
     docker login dhi.io
     ```
 
-- **Les ports 80 et 443 libres**, donc aucun autre Traefik encore lancé, et **le domaine `api.le-mans-roller-live.florobart.fr` qui pointe vers le serveur**. ⚠️ Le Traefik d'Éconoris utilise les mêmes ports : les deux écosystèmes ne peuvent pas tourner tels quels sur le même serveur.
+- **Les ports 80 et 443 libres**, donc aucun autre Traefik encore lancé, et **le domaine `api.le-mans-rollers-live.florobart.fr` qui pointe vers le serveur**. ⚠️ Le Traefik d'Éconoris utilise les mêmes ports : les deux écosystèmes ne peuvent pas tourner tels quels sur le même serveur.
 - **Un serveur d'authentification joignable** (Floraccess). Il ne fait pas partie de ce dépôt : sans lui, les résultats restent consultables mais personne ne peut se connecter pour gérer ses favoris. L'API l'appelle par son adresse publique, qui doit donc répondre depuis le serveur lui-même.
-- **Les images publiées** : `florobart/le-mans-roller-live-migrations` (par la CI de `le-mans-roller-live-database`) et `florobart/le-mans-roller-live-api` (à la main, voir le README de l'API).
+- **Les images publiées** : `florobart/le-mans-rollers-live-migrations` (par la CI de `le-mans-rollers-live-database`) et `florobart/le-mans-rollers-live-api` (à la main, voir le README de l'API).
 - **Des dépôts conformes à [ces règles](#ce-quun-dépôt-doit-respecter), publiés sur `main`.**
 
 # Mettre en service
@@ -142,7 +142,7 @@ Les fichiers de `secrets/` sont lisibles par tous sur la machine, parce que chaq
     ./scripts/deploy.sh
     ```
 
-5. Vérifier que `le-mans-roller-live-migrate`, `le-mans-roller-live-api-role` et `traefik-certificates-init` sont `Exited (0)` et que les autres services sont `Up` :
+5. Vérifier que `le-mans-rollers-live-migrate`, `le-mans-rollers-live-api-role` et `traefik-certificates-init` sont `Exited (0)` et que les autres services sont `Up` :
 
     ```bash
     docker compose ps --all
@@ -210,7 +210,7 @@ L'édition précédente reste consultable avec son année. Le jour de la course,
 
 Modifier le fichier concerné dans `env/`, puis relancer `./scripts/deploy.sh`.
 
-Les adresses écrites dans `scripts/sync-env.sh` ne servent qu'à la création de `env/` : les changer n'a aucun effet sur un `.env` existant. Un domaine se change dans `dynamic/routes.yml` de `le-mans-roller-live-proxy`, puis passe par `main`, et dans `BASE_URL` de `env/api/.env`. L'application doit aussi être publiée de nouveau avec la nouvelle adresse de l'API (`DATA_URL`).
+Les adresses écrites dans `scripts/sync-env.sh` ne servent qu'à la création de `env/` : les changer n'a aucun effet sur un `.env` existant. Un domaine se change dans `dynamic/routes.yml` de `le-mans-rollers-live-proxy`, puis passe par `main`, et dans `BASE_URL` de `env/api/.env`. L'application doit aussi être publiée de nouveau avec la nouvelle adresse de l'API (`DATA_URL`).
 
 # Revenir en arrière
 
@@ -236,15 +236,15 @@ Trois limites :
 Ce qui tourne n'est pas touché : les conteneurs continuent et redémarrent seuls, et `scripts/backup.sh` fonctionne. Les commandes `ps`, `logs`, `exec`, `restart`, `stop` et `start` marchent aussi, à condition de donner le nom du projet :
 
 ```bash
-docker compose -p le-mans-roller-live ps
+docker compose -p le-mans-rollers-live ps
 ```
 
 ```bash
-docker compose -p le-mans-roller-live logs le-mans-roller-live-api
+docker compose -p le-mans-rollers-live logs le-mans-rollers-live-api
 ```
 
 ```bash
-docker compose -p le-mans-roller-live restart le-mans-roller-live-api
+docker compose -p le-mans-rollers-live restart le-mans-rollers-live-api
 ```
 
 # Sauvegarder et restaurer
@@ -262,11 +262,11 @@ Les 30 dernières sauvegardes sont gardées dans `backups/` (`BACKUP_RETENTION_C
 `backup.sh` et `backup-env.sh` peuvent aussi se lancer **depuis ta machine**, à travers SSH : la sauvegarde est écrite directement chez toi, ce qui en fait aussi la copie hors du serveur. Il suffit d'avoir ce dépôt sur ta machine, sans `env/` ni `age`.
 
 ```bash
-./scripts/backup.sh -p 2222 -o ~/sauvegardes/le-mans-roller-live floris@api.le-mans-roller-live.florobart.fr:/srv/le-mans-roller-live-wrapper
-./scripts/backup-env.sh -p 2222 -o ~/sauvegardes/le-mans-roller-live floris@api.le-mans-roller-live.florobart.fr:/srv/le-mans-roller-live-wrapper
+./scripts/backup.sh -p 2222 -o ~/sauvegardes/le-mans-rollers-live floris@api.le-mans-rollers-live.florobart.fr:/srv/le-mans-rollers-live-wrapper
+./scripts/backup-env.sh -p 2222 -o ~/sauvegardes/le-mans-rollers-live floris@api.le-mans-rollers-live.florobart.fr:/srv/le-mans-rollers-live-wrapper
 ```
 
-- **La source** est le dossier `le-mans-roller-live-wrapper` du serveur, écrit comme pour `scp` : `[utilisateur@]serveur:chemin`, avec un chemin absolu ou relatif au dossier personnel. Un chemin sans `serveur:` désigne un dossier de ta machine. Sans source, c'est le dossier du script.
+- **La source** est le dossier `le-mans-rollers-live-wrapper` du serveur, écrit comme pour `scp` : `[utilisateur@]serveur:chemin`, avec un chemin absolu ou relatif au dossier personnel. Un chemin sans `serveur:` désigne un dossier de ta machine. Sans source, c'est le dossier du script.
 - **`-p`** donne le port SSH. Sans lui, c'est celui de `~/.ssh/config`, sinon 22.
 - **`-o`** donne le dossier où écrire. Sans lui, c'est `backups/` à côté du script. Les 30 dernières sauvegardes de ce dossier sont gardées.
 - **Le chiffrement a lieu sur le serveur**, avec sa clé publique : seule la version chiffrée passe par SSH. Le serveur a besoin de `age` et de `env/backup-recipients.txt`, comme pour `deploy.sh`.
@@ -274,7 +274,7 @@ Les 30 dernières sauvegardes sont gardées dans `backups/` (`BACKUP_RETENTION_C
 
 `./scripts/backup.sh -h` détaille toutes les options.
 
-Les sauvegardes ne contiennent pas les droits des tables : ils nomment le rôle de l'API, qui n'existe pas encore dans une base vide, et la restauration échouerait. `le-mans-roller-live-api-role` les redonne au déploiement qui suit la restauration.
+Les sauvegardes ne contiennent pas les droits des tables : ils nomment le rôle de l'API, qui n'existe pas encore dans une base vide, et la restauration échouerait. `le-mans-rollers-live-api-role` les redonne au déploiement qui suit la restauration.
 
 ## Comment elles sont chiffrées
 
@@ -296,7 +296,7 @@ Sans clé publique valide ou sans `age`, `backup.sh` et `deploy.sh` s'arrêtent 
 Sur ta machine, jamais sur le serveur :
 
 ```bash
-age-keygen -o le-mans-roller-live-backup.key
+age-keygen -o le-mans-rollers-live-backup.key
 ```
 
 La commande affiche la clé publique, qui commence par `age1`. Elle va dans `env/backup-recipients.txt` sur le serveur.
@@ -316,13 +316,13 @@ La restauration se lance **depuis ta machine**, où se trouve la clé privée : 
 2. Sur le serveur, démarrer uniquement la base. Elle doit être **vide** :
 
     ```bash
-    docker compose up --detach --wait le-mans-roller-live-database
+    docker compose up --detach --wait le-mans-rollers-live-database
     ```
 
 3. Sur ta machine, restaurer :
 
     ```bash
-    age --decrypt --identity le-mans-roller-live-backup.key <fichier>.sql.gz.age | ssh <serveur> 'cd <dossier du wrapper> && gunzip -c | docker compose exec -T le-mans-roller-live-database sh -c "psql -v ON_ERROR_STOP=1 -U \$POSTGRES_USER -d \$POSTGRES_DB"'
+    age --decrypt --identity le-mans-rollers-live-backup.key <fichier>.sql.gz.age | ssh <serveur> 'cd <dossier du wrapper> && gunzip -c | docker compose exec -T le-mans-rollers-live-database sh -c "psql -v ON_ERROR_STOP=1 -U \$POSTGRES_USER -d \$POSTGRES_DB"'
     ```
 
 4. Sur le serveur, tout démarrer :
@@ -341,19 +341,19 @@ Il faut tester régulièrement cette restauration, en local : c'est la seule fa�
 ./scripts/backup-env.sh
 ```
 
-L'archive est écrite dans `backups/` sous le nom `le-mans-roller-live-env_<date>.tar.gz.age`, avec **la même clé publique** que les sauvegardes de la base : quiconque a la clé privée peut déjà lire toutes les données, auxquelles ces mots de passe donnent seulement accès. Les 30 dernières sont gardées (`BACKUP_RETENTION_COUNT`). Comme pour la base, **il faut la copier hors du serveur**, ou la faire [depuis ta machine](#sauvegarder-depuis-ta-machine) avec les mêmes options que `backup.sh`.
+L'archive est écrite dans `backups/` sous le nom `le-mans-rollers-live-env_<date>.tar.gz.age`, avec **la même clé publique** que les sauvegardes de la base : quiconque a la clé privée peut déjà lire toutes les données, auxquelles ces mots de passe donnent seulement accès. Les 30 dernières sont gardées (`BACKUP_RETENTION_COUNT`). Comme pour la base, **il faut la copier hors du serveur**, ou la faire [depuis ta machine](#sauvegarder-depuis-ta-machine) avec les mêmes options que `backup.sh`.
 
 Pour la lire, sur ta machine :
 
 ```bash
 mkdir env-restauré
-age --decrypt --identity le-mans-roller-live-backup.key <fichier>.tar.gz.age | tar --extract --gzip --file - --directory env-restauré
+age --decrypt --identity le-mans-rollers-live-backup.key <fichier>.tar.gz.age | tar --extract --gzip --file - --directory env-restauré
 ```
 
 Pour la remettre sur le serveur, depuis ta machine. Les fichiers déjà présents dans `env/` ne sont **pas remplacés** : `tar` les signale, et il faut les supprimer d'abord pour les reprendre de l'archive :
 
 ```bash
-age --decrypt --identity le-mans-roller-live-backup.key <fichier>.tar.gz.age | ssh <serveur> 'cd <dossier du wrapper> && tar --extract --gzip --file - --keep-old-files --preserve-permissions'
+age --decrypt --identity le-mans-rollers-live-backup.key <fichier>.tar.gz.age | ssh <serveur> 'cd <dossier du wrapper> && tar --extract --gzip --file - --keep-old-files --preserve-permissions'
 ```
 
 # Changer le mot de passe de la base
@@ -417,11 +417,11 @@ Ces règles valent pour tout dépôt ajouté à ce wrapper.
 Dans son `docker-compose.yml` :
 
 - **Version de l'image en variable** : `image: florobart/mon-projet:${MON_PROJET_VERSION:-latest}`. Elle sert à [revenir en arrière](#revenir-en-arrière). Cette variable ne doit pas figurer dans son `.env.example`, sinon la version resterait figée.
-- **Aucun port publié et aucun label Traefik.** L'accès se fait par une route dans `dynamic/routes.yml` de `le-mans-roller-live-proxy`.
+- **Aucun port publié et aucun label Traefik.** L'accès se fait par une route dans `dynamic/routes.yml` de `le-mans-rollers-live-proxy`.
 - **Un `name` explicite sur chaque réseau.** Il reste ainsi le même quel que soit le projet qui lance le dépôt, ce qui permet à deux dépôts de partager un réseau même lancés séparément.
 - **Des réseaux `internal: true`.** Un service qui doit sortir sur Internet rejoint en plus un réseau à lui seul : Traefik ne doit avoir qu'un seul réseau avec passerelle, sinon ses ports pourraient être publiés par le mauvais.
 - **Des noms de secrets, réseaux et volumes propres au dépôt**, sauf un réseau volontairement partagé, déclaré à l'identique des deux côtés. Compose fusionne sans prévenir deux ressources de même nom.
-- **Chemins relatifs limités au `.env` et à `secrets/`**, lus dans `env/<dépôt>/`. Un dépôt qui a besoin de ses propres fichiers, comme `dynamic/` dans `le-mans-roller-live-proxy`, n'a pas de `project_directory` mais un `env_file`.
+- **Chemins relatifs limités au `.env` et à `secrets/`**, lus dans `env/<dépôt>/`. Un dépôt qui a besoin de ses propres fichiers, comme `dynamic/` dans `le-mans-rollers-live-proxy`, n'a pas de `project_directory` mais un `env_file`.
 - **Pas de `build:`** : uniquement des images publiées.
 - **Pas de `depends_on` vers un autre dépôt** : le fichier doit rester valide seul. Ce lien va dans `docker-compose.override.yml`.
 
@@ -434,4 +434,4 @@ Pour ajouter un dépôt :
 
 1. Ajouter son `include` dans `docker-compose.yml`.
 2. S'il a besoin d'un `.env` : ajouter son `project_directory`, puis son `sync_env_file` et sa fonction `configure_…` dans `scripts/sync-env.sh`.
-3. S'il est exposé : ajouter son réseau au service `traefik` dans `docker-compose.override.yml`, et sa route dans `dynamic/routes.yml` de `le-mans-roller-live-proxy`.
+3. S'il est exposé : ajouter son réseau au service `traefik` dans `docker-compose.override.yml`, et sa route dans `dynamic/routes.yml` de `le-mans-rollers-live-proxy`.
