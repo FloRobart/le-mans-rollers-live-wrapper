@@ -14,7 +14,7 @@ Utilisation : $(basename "$0") [-h]
 
 À quoi sert ce script :
   Démarre Le Mans Rollers Live, ou le met à jour vers la dernière release de chaque dépôt.
-  Tout est mis à jour d'un coup : Traefik, base, migrations et API.
+  Tout est mis à jour d'un coup : Traefik, base, migrations, API et version web.
 
   Dans l'ordre, il :
     1. vérifie env/ et s'arrête s'il manque quelque chose ;
