@@ -18,5 +18,22 @@ services:
       BASE_URL: http://localhost:26002
       # Inside the container, "localhost" would be the container itself
       AUTH_APP_URL: http://host.docker.internal:26001
+      # The web version of the trial, published below
+      CORS_ALLOWED_ORIGINS: http://localhost:26003
     extra_hosts:
       - host.docker.internal:host-gateway
+
+  # Its production network is internal, and Docker cannot publish a port through it
+  le-mans-rollers-live-app:
+    ports:
+      - 127.0.0.1:26003:80
+    networks:
+      - le-mans-rollers-live-app-local-net
+    # Called by the browser, outside Docker: "localhost" is the workstation
+    environment:
+      DATA_URL: http://localhost:26002
+      AUTH_URL: http://localhost:26001
+
+networks:
+  le-mans-rollers-live-app-local-net:
+    name: le-mans-rollers-live-app-local-net

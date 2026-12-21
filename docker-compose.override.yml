@@ -6,6 +6,7 @@ services:
     # One network per exposed service: Traefik reaches each of them, but they cannot reach each other
     networks:
       - le-mans-rollers-live-api-net
+      - le-mans-rollers-live-app-net
 
   le-mans-rollers-live-api:
     environment:
