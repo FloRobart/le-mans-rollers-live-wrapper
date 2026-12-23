@@ -1,10 +1,10 @@
 # Le Mans Rollers Live — Wrapper
 
-Ce dépôt lance **tout l'écosystème Le Mans Rollers Live d'un coup** : reverse proxy Traefik, base de données, migrations et API.
+Ce dépôt lance **tout l'écosystème Le Mans Rollers Live d'un coup** : reverse proxy Traefik, base de données, migrations, API et version web de l'application.
 
 Il ne définit aucun service et ne contient aucune version. Chaque dépôt garde son `docker-compose.yml` de production à côté de son code, et le wrapper assemble toujours leur dernière release. Il n'y a donc rien à modifier ici quand un dépôt change.
 
-L'application (`le-mans-rollers-live-app`) n'en fait pas partie : elle n'est pas servie par ce serveur, elle appelle seulement l'API sur `https://api.le-mans-rollers-live.florobart.fr`.
+La version web de l'application (`le-mans-rollers-live-app`) est servie sur `https://app.le-mans-rollers-live.florobart.fr`. La version mobile n'en fait pas partie : elle est distribuée par les stores, et appelle seulement l'API sur `https://api.le-mans-rollers-live.florobart.fr`.
 
 # Table des matières
 
@@ -50,9 +50,9 @@ Le wrapper assemble trois sources :
 | Les secrets et réglages de cette machine | Le dossier `env/`, jamais versionné | Toi, sur le serveur |
 
 - **Tout passe par `include`, une fonction native de Docker Compose.** `docker-compose.yml` pointe vers le fichier de chaque dépôt sur GitHub. Compose le télécharge et le met en cache lui-même.
-- **`main` tient lieu de « dernière release »** : chaque merge sur `main` doit être suivi de la publication de l'image `latest`. La CI de `le-mans-rollers-live-database` le fait ; l'image de l'API se publie à la main (voir le README de `le-mans-rollers-live-api`). Git n'a pas de référence vers « la dernière release », et Compose ne sait inclure que depuis une référence git.
+- **`main` tient lieu de « dernière release »** : chaque merge sur `main` doit être suivi de la publication de l'image `latest`. Les CI de `le-mans-rollers-live-database` et de `le-mans-rollers-live-app` le font ; l'image de l'API se publie à la main (voir le README de `le-mans-rollers-live-api`). Git n'a pas de référence vers « la dernière release », et Compose ne sait inclure que depuis une référence git.
 - **Chaque dépôt lit son propre dossier dans `env/`**, comme s'il tournait seul. Les noms de variables ne peuvent donc pas entrer en conflit.
-- **`docker-compose.override.yml` relie les dépôts** : il branche Traefik sur le réseau de l'API, donne à l'API son propre rôle dans la base, garantit que les migrations et ce rôle sont prêts avant le démarrage de l'API, et redémarre l'API après chaque redémarrage de la base, car elle ne rétablit pas seule sa connexion.
+- **`docker-compose.override.yml` relie les dépôts** : il branche Traefik sur les réseaux de l'API et de la version web, donne à l'API son propre rôle dans la base, garantit que les migrations et ce rôle sont prêts avant le démarrage de l'API, et redémarre l'API après chaque redémarrage de la base, car elle ne rétablit pas seule sa connexion.
 - **L'API n'utilise pas le propriétaire de la base.** Elle se connecte avec le rôle `le_mans_rollers_live_api`, qui peut seulement lire et écrire les lignes des tables : une injection SQL ne pourrait ni modifier le schéma ni exécuter de code sur le serveur. Le service `le-mans-rollers-live-api-role` de `le-mans-rollers-live-database` crée ce rôle et lui donne ses droits à chaque déploiement.
 
 Au lancement de `deploy.sh`, dans l'ordre :
@@ -60,7 +60,7 @@ Au lancement de `deploy.sh`, dans l'ordre :
 1. **Vérifie `env/`.** Il s'arrête si un `.env` vient d'être créé, si une release demande une nouvelle variable ou si les sauvegardes ne peuvent pas être chiffrées. Rien n'a encore été touché.
 2. **Télécharge les images.**
 3. **Sauvegarde et chiffre la base**, si elle tourne déjà.
-4. **Démarre tout dans l'ordre** : la base, les migrations manquantes, le rôle de l'API, puis l'API. Traefik démarre en parallèle. Si une migration échoue, l'API n'est pas mise à jour et le script s'arrête en erreur.
+4. **Démarre tout dans l'ordre** : la base, les migrations manquantes, le rôle de l'API, puis l'API. Traefik et la version web démarrent en parallèle. Si une migration échoue, l'API n'est pas mise à jour et le script s'arrête en erreur.
 
 # Réseaux
 
@@ -70,13 +70,14 @@ Compose crée tous les réseaux au démarrage : il n'y a rien à préparer. Un s
 |---|---|---|---|
 | `traefik-net` | Oui, IPv6 compris | Traefik | Ports 80 et 443, certificats Let's Encrypt |
 | `le-mans-rollers-live-api-net` | Non | Traefik, API | Requêtes vers l'API |
+| `le-mans-rollers-live-app-net` | Non | Traefik, version web | Requêtes vers la version web |
 | `le-mans-rollers-live-database-net` | Non | API, base, migrations, rôle de l'API | Accès à la base |
 | `le-mans-rollers-live-api-egress-net` | Oui | API | Appels à RaceResult (chronométrage) et à Floraccess |
 
 Ce que cela garantit :
 
 - **Seuls l'API, les migrations et le service qui crée le rôle de l'API atteignent la base.** Traefik ne la voit pas.
-- **La base n'a aucun accès à Internet.** Une image compromise ne peut rien envoyer dehors.
+- **La base et la version web n'ont aucun accès à Internet.** Une image compromise ne peut rien envoyer dehors : c'est le navigateur du visiteur qui appelle les API, pas le serveur de la version web.
 - **Aucun conteneur n'a accès à l'API Docker.** Traefik lit ses routes dans `dynamic/routes.yml` de `le-mans-rollers-live-proxy`.
 
 # Structure
@@ -92,7 +93,8 @@ le-mans-rollers-live-wrapper/
 │   ├── database/
 │   │   ├── .env
 │   │   └── secrets/              ← mots de passe de la base et de l'API, connexion des migrations
-│   └── api/.env
+│   ├── api/.env
+│   └── app/.env                  ← adresses des API, envoyées à la version web
 ├── backups/                      ← sauvegardes chiffrées de la base et de env/ (jamais versionnées)
 └── scripts/
     ├── deploy.sh                 ← vérifie, sauvegarde, puis démarre ou met à jour
@@ -115,9 +117,9 @@ Les fichiers de `secrets/` sont lisibles par tous sur la machine, parce que chaq
     docker login dhi.io
     ```
 
-- **Les ports 80 et 443 libres**, donc aucun autre Traefik encore lancé, et **le domaine `api.le-mans-rollers-live.florobart.fr` qui pointe vers le serveur**. ⚠️ Le Traefik d'Éconoris utilise les mêmes ports : les deux écosystèmes ne peuvent pas tourner tels quels sur le même serveur.
-- **Un serveur d'authentification joignable** (Floraccess). Il ne fait pas partie de ce dépôt : sans lui, les résultats restent consultables mais personne ne peut se connecter pour gérer ses favoris. L'API l'appelle par son adresse publique, qui doit donc répondre depuis le serveur lui-même.
-- **Les images publiées** : `florobart/le-mans-rollers-live-migrations` (par la CI de `le-mans-rollers-live-database`) et `florobart/le-mans-rollers-live-api` (à la main, voir le README de l'API).
+- **Les ports 80 et 443 libres**, donc aucun autre Traefik encore lancé, et **les domaines `api.le-mans-rollers-live.florobart.fr` et `app.le-mans-rollers-live.florobart.fr` qui pointent vers le serveur**. ⚠️ Le Traefik d'Éconoris utilise les mêmes ports : les deux écosystèmes ne peuvent pas tourner tels quels sur le même serveur.
+- **Un serveur d'authentification joignable** (Floraccess). Il ne fait pas partie de ce dépôt : sans lui, les résultats restent consultables mais personne ne peut se connecter pour gérer ses favoris. L'API l'appelle par son adresse publique, qui doit donc répondre depuis le serveur lui-même. La version web l'appelle depuis le navigateur : Floraccess doit autoriser l'origine `https://app.le-mans-rollers-live.florobart.fr` (CORS), sinon la connexion échoue sur le web.
+- **Les images publiées** : `florobart/le-mans-rollers-live-migrations` (par la CI de `le-mans-rollers-live-database`), `florobart/le-mans-rollers-live-app` (par la CI de `le-mans-rollers-live-app`) et `florobart/le-mans-rollers-live-api` (à la main, voir le README de l'API).
 - **Des dépôts conformes à [ces règles](#ce-quun-dépôt-doit-respecter), publiés sur `main`.**
 
 # Mettre en service
@@ -198,11 +200,13 @@ git pull
 
 ## Une nouvelle édition de la course
 
-Chaque année, dans `env/api/.env` :
+Chaque année, dans l'application, connecté avec un compte administrateur de Floraccess (Réglages > Administration > Édition en direct) :
 
-1. changer `EVENT_ID` (les favoris sont rangés par épreuve), `RACE_TIME_ORIGIN` (son année identifie l'édition en direct) et, si besoin, `EVENT_NAME` ;
-2. remplacer `RACERESULT_RANKING_URL` et `RACERESULT_LAPS_URL` par les listes de la nouvelle édition ;
-3. relancer `./scripts/deploy.sh`.
+1. coller l'adresse de l'épreuve sur RaceResult (`https://my.raceresult.com/<numéro>/`) et remplir depuis RaceResult ;
+2. vérifier le jour du départ : son année identifie l'édition en direct ;
+3. enregistrer. Aucun déploiement n'est nécessaire.
+
+Les variables `EVENT_ID`, `EVENT_NAME`, `RACE_TIME_ORIGIN`, `RACERESULT_RANKING_URL` et `RACERESULT_LAPS_URL` de `env/api/.env` ne servent plus dès qu'un administrateur a enregistré ces réglages.
 
 L'édition précédente reste consultable avec son année. Le jour de la course, relever aussi `REQUEST_LIMIT_PER_SECOND` : des centaines de spectateurs partagent la même adresse IP (Wi-Fi de l'épreuve, opérateurs mobiles).
 
@@ -210,7 +214,10 @@ L'édition précédente reste consultable avec son année. Le jour de la course,
 
 Modifier le fichier concerné dans `env/`, puis relancer `./scripts/deploy.sh`.
 
-Les adresses écrites dans `scripts/sync-env.sh` ne servent qu'à la création de `env/` : les changer n'a aucun effet sur un `.env` existant. Un domaine se change dans `dynamic/routes.yml` de `le-mans-rollers-live-proxy`, puis passe par `main`, et dans `BASE_URL` de `env/api/.env`. L'application doit aussi être publiée de nouveau avec la nouvelle adresse de l'API (`DATA_URL`).
+Les adresses écrites dans `scripts/sync-env.sh` ne servent qu'à la création de `env/` : les changer n'a aucun effet sur un `.env` existant. Un domaine se change d'abord dans `dynamic/routes.yml` de `le-mans-rollers-live-proxy`, puis passe par `main`, et ensuite :
+
+- **celui de l'API** : dans `BASE_URL` de `env/api/.env` et dans `DATA_URL` de `env/app/.env`. L'application mobile doit aussi être publiée de nouveau avec la nouvelle adresse (`DATA_URL`), mais pas la version web : elle la reçoit au démarrage de son conteneur ;
+- **celui de la version web** : dans `CORS_ALLOWED_ORIGINS` de `env/api/.env`, et dans les origines autorisées de Floraccess.
 
 # Revenir en arrière
 
@@ -219,6 +226,7 @@ Pour revenir à une ancienne image, écrire sa version dans un fichier `.env` à
 ```bash
 MIGRATIONS_VERSION=1.0.0
 API_VERSION=1.0.0
+APP_VERSION=1.0.0
 ```
 
 Seules les lignes utiles sont nécessaires. Supprimer la ligne pour revenir à la dernière release.
@@ -398,7 +406,7 @@ Les sauvegardes sont chiffrées aussi en local : `age` et une clé publique dans
 ./scripts/deploy.sh
 ```
 
-L'API répond sur <http://localhost:26002>, l'adresse que l'application vise par défaut en développement. La connexion demande un serveur d'authentification sur le port `26001` de la machine.
+L'API répond sur <http://localhost:26002>, l'adresse que l'application vise par défaut en développement, et la version web sur <http://localhost:26003>. La connexion demande un serveur d'authentification sur le port `26001` de la machine.
 
 Si la stack a déjà été lancée sans le fichier local sur cette machine, lancer d'abord `docker compose down` sans `COMPOSE_FILE` : Traefik garderait sinon les réseaux que l'essai doit recréer.
 

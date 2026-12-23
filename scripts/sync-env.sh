@@ -16,6 +16,7 @@ readonly RELEASE_BRANCH="main"
 
 readonly API_PUBLIC_URL="https://api.le-mans-rollers-live.florobart.fr"
 readonly AUTH_PUBLIC_URL="https://api.floraccess.florobart.fr"
+readonly APP_PUBLIC_URL="https://app.le-mans-rollers-live.florobart.fr"
 
 project_directory="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly project_directory
@@ -70,13 +71,22 @@ configure_api() {
     set_env_value "${env_file}" BASE_URL "${API_PUBLIC_URL}"
     set_env_value "${env_file}" AUTH_APP_URL "${AUTH_PUBLIC_URL}"
 
-    # No web application is served: the mobile application sends no Origin header
-    set_env_value "${env_file}" CORS_ALLOWED_ORIGINS ""
+    # The web version calls the API from another domain. The mobile application sends no Origin header.
+    set_env_value "${env_file}" CORS_ALLOWED_ORIGINS "${APP_PUBLIC_URL}"
 
     # The live timing of RaceResult, rather than the captured files of the example
     set_env_value "${env_file}" DATA_PROVIDER raceresult
 
     echo "To fill in by hand in env/api/.env: the edition (EVENT_ID, EVENT_NAME, RACE_TIME_ORIGIN) and its RaceResult lists (RACERESULT_RANKING_URL, RACERESULT_LAPS_URL)"
+}
+
+
+# Nothing to fill in by hand: the web version only needs the public addresses of the two APIs
+configure_app() {
+    local env_file="$1"
+
+    set_env_value "${env_file}" DATA_URL "${API_PUBLIC_URL}"
+    set_env_value "${env_file}" AUTH_URL "${AUTH_PUBLIC_URL}"
 }
 
 
@@ -136,6 +146,7 @@ cd "${project_directory}"
 sync_env_file proxy le-mans-rollers-live-proxy
 sync_env_file database le-mans-rollers-live-database
 sync_env_file api le-mans-rollers-live-api
+sync_env_file app le-mans-rollers-live-app
 
 ensure_api_database_password
 write_migrations_env
