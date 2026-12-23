@@ -200,11 +200,13 @@ git pull
 
 ## Une nouvelle édition de la course
 
-Chaque année, dans `env/api/.env` :
+Chaque année, dans l'application, connecté avec un compte administrateur de Floraccess (Réglages > Administration > Édition en direct) :
 
-1. changer `EVENT_ID` (les favoris sont rangés par épreuve), `RACE_TIME_ORIGIN` (son année identifie l'édition en direct) et, si besoin, `EVENT_NAME` ;
-2. remplacer `RACERESULT_RANKING_URL` et `RACERESULT_LAPS_URL` par les listes de la nouvelle édition ;
-3. relancer `./scripts/deploy.sh`.
+1. coller l'adresse de l'épreuve sur RaceResult (`https://my.raceresult.com/<numéro>/`) et remplir depuis RaceResult ;
+2. vérifier le jour du départ : son année identifie l'édition en direct ;
+3. enregistrer. Aucun déploiement n'est nécessaire.
+
+Les variables `EVENT_ID`, `EVENT_NAME`, `RACE_TIME_ORIGIN`, `RACERESULT_RANKING_URL` et `RACERESULT_LAPS_URL` de `env/api/.env` ne servent plus dès qu'un administrateur a enregistré ces réglages.
 
 L'édition précédente reste consultable avec son année. Le jour de la course, relever aussi `REQUEST_LIMIT_PER_SECOND` : des centaines de spectateurs partagent la même adresse IP (Wi-Fi de l'épreuve, opérateurs mobiles).
 
